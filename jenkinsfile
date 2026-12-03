@@ -1,0 +1,69 @@
+
+pipeline {
+
+    agent any
+
+    stages {
+
+        stage('Checkout') {
+            steps {
+                checkout scm
+            }
+        }
+
+        stage('Install Dependencies') {
+            steps {
+                bat 'npm ci'
+            }
+        }
+
+        stage('Install Playwright Browser') {
+            steps {
+                bat 'npx playwright install --with-deps chromium'
+            }
+        }
+
+        stage('Execute Automation Tests') {
+            steps {
+                bat 'npm test'
+            }
+        }
+
+        stage('Generate Test Report') {
+            steps {
+                echo 'Playwright execution completed'
+            }
+        }
+
+    }
+
+    post {
+
+        always {
+
+            archiveArtifacts artifacts:
+                'playwright-report/**, test-results/**',
+                allowEmptyArchive: true
+
+            publishHTML(target: [
+                reportName: 'Playwright HTML Report',
+                reportDir: 'playwright-report',
+                reportFiles: 'index.html',
+                keepAll: true,
+                alwaysLinkToLastBuild: true,
+                allowMissing: true
+            ])
+
+        }
+
+        success {
+            echo 'Automation tests passed!'
+        }
+
+        failure {
+            echo 'Automation tests failed. Check the report.'
+        }
+
+    }
+
+}
